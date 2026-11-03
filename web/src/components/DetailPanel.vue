@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { cluster, now } from '../lib/cluster.js'
 import { ago, bytes } from '../lib/format.js'
 import { podReady, podRestarts, podStatus, podTone, podsOf, workloadReady } from '../lib/k8s.js'
@@ -14,6 +14,14 @@ import EventTimeline from './EventTimeline.vue'
 
 const WORKLOADS = ['deployments', 'statefulsets', 'daemonsets']
 const LABEL = { configmaps: 'ConfigMap', hpas: 'HorizontalPodAutoscaler', networkpolicies: 'NetworkPolicy', pods: 'Pod', deployments: 'Deployment', statefulsets: 'StatefulSet', daemonsets: 'DaemonSet', nodes: 'Node', jobs: 'Job', cronjobs: 'CronJob', pvcs: 'PVC', services: 'Service', cnpg_clusters: 'Cluster CloudNativePG', secrets: 'Secret', helmreleases: 'Déploiement Flux' }
+
+const panelWidth = ref(560)
+function setWidth(width) {
+  panelWidth.value = Math.min(window.innerWidth, Math.max(320, width))
+}
+function resize(event) {
+  if (event.currentTarget.hasPointerCapture(event.pointerId)) setWidth(window.innerWidth - event.clientX)
+}
 
 const obj = computed(() => {
   const s = selection.value
@@ -53,7 +61,11 @@ const eventObjects = computed(() => obj.value ? [
 </script>
 
 <template>
-  <aside v-if="selection" class="drawer" aria-label="Détail">
+  <aside v-if="selection" class="drawer" :style="{ width: panelWidth + 'px' }" aria-label="Détail">
+    <button type="button" class="drawer-resize" aria-label="Redimensionner le panneau (flèches gauche et droite)"
+      @pointerdown.left.prevent="$event.currentTarget.setPointerCapture($event.pointerId)"
+      @pointermove="resize" @pointerup="$event.currentTarget.releasePointerCapture($event.pointerId)"
+      @keydown.left.prevent="setWidth(panelWidth + 40)" @keydown.right.prevent="setWidth(panelWidth - 40)" />
     <header>
       <div>
         <div class="muted">{{ LABEL[kind] ?? kind }} <template v-if="selection.namespace">· {{ selection.namespace }}</template></div>

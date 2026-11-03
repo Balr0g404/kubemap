@@ -9,10 +9,20 @@ const follow = ref(false)
 const previous = ref(false)
 const wrap = ref(false)
 const text = ref('')
+const copyStatus = ref('')
 const running = ref(false)
 const box = ref(null)
 const MAX = 400_000
 let abort = null
+
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(text.value)
+    copyStatus.value = 'Logs copiés.'
+  } catch {
+    copyStatus.value = 'Copie impossible : sélectionnez les logs puis utilisez Ctrl+C (⌘C sur Mac).'
+  }
+}
 
 function stop() {
   abort?.abort()
@@ -23,6 +33,7 @@ function stop() {
 async function start() {
   stop()
   text.value = ''
+  copyStatus.value = ''
   running.value = true
   abort = new AbortController()
   const params = new URLSearchParams({ tail: String(tail.value), follow: String(follow.value && !previous.value), previous: String(previous.value) })
@@ -47,12 +58,12 @@ async function start() {
   }
 }
 
-watch(() => [props.namespace, props.pod], () => { stop(); text.value = '' })
+watch(() => [props.namespace, props.pod], () => { stop(); text.value = ''; copyStatus.value = '' })
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div>
+  <div class="log-viewer">
     <div class="toolbar" style="margin-bottom: 8px">
       <select v-if="containers?.length > 1" v-model="container" class="input" aria-label="Conteneur">
         <option v-for="c in containers" :key="c">{{ c }}</option>
@@ -66,7 +77,13 @@ onBeforeUnmount(stop)
       <label><input v-model="follow" type="checkbox" :disabled="previous" /> Suivre</label>
       <label><input v-model="wrap" type="checkbox" /> Retour à la ligne</label>
       <VBtn size="small" variant="tonal" class="btn" @click="running && follow ? stop() : start()">{{ running && follow ? 'Arrêter' : 'Charger les logs' }}</VBtn>
+      <VBtn size="small" variant="tonal" class="btn" :disabled="!text" @click="copy">Copier les logs</VBtn>
     </div>
+    <p role="status" class="muted">{{ copyStatus }}</p>
     <pre v-if="text || running" ref="box" class="logs" :class="{ wrap }">{{ text || 'Chargement…' }}</pre>
   </div>
 </template>
+
+<style>
+.log-viewer .logs { resize: vertical; min-height: 120px; user-select: text; }
+</style>

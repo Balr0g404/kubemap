@@ -23,6 +23,57 @@ async function render(view, folder = 'views') {
   return renderToString(createSSRApp(component).use(createUi()))
 }
 
+async function setupComponent(name, props = {}) {
+  const { default: component } = await server.ssrLoadModule(`/src/components/${name}.vue`)
+  let state
+  await renderToString(createSSRApp({ ...component, setup(props, context) { state = component.setup(props, context); return state } }, props).use(createUi()))
+  return state
+}
+
+test('log copying preserves loaded text and reports clipboard failures', async (t) => {
+  const state = await setupComponent('LogViewer', { namespace: 'team', pod: 'api', containers: ['api'] })
+  t.mock.method(globalThis, 'fetch', async () => new Response('first line\nsecond line\n'))
+  let copied
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { async writeText(value) { copied = value } } }, configurable: true })
+  t.after(() => Object.defineProperty(globalThis, 'navigator', previous))
+  await state.start()
+  await state.copy()
+  assert.equal(copied, 'first line\nsecond line\n')
+  assert.equal(state.copyStatus.value, 'Logs copiés.')
+  navigator.clipboard.writeText = async () => { throw new Error('denied') }
+  await state.copy()
+  assert.match(state.copyStatus.value, /Copie impossible/)
+  assert.equal(state.text.value, 'first line\nsecond line\n')
+  delete navigator.clipboard
+  await state.copy()
+  assert.match(state.copyStatus.value, /Copie impossible/)
+})
+
+test('detail resizing follows the pointer only while captured and stays within screen limits', async (t) => {
+  const state = await setupComponent('DetailPanel')
+  globalThis.window = { innerWidth: 1200 }
+  t.after(() => { delete globalThis.window })
+  const event = { pointerId: 1, clientX: 300, currentTarget: { hasPointerCapture: () => false } }
+  state.resize(event)
+  assert.equal(state.panelWidth.value, 560)
+  event.currentTarget.hasPointerCapture = () => true
+  state.resize(event)
+  assert.equal(state.panelWidth.value, 900)
+  state.resize({ ...event, clientX: -100 })
+  assert.equal(state.panelWidth.value, 1200)
+  state.resize({ ...event, clientX: 1190 })
+  assert.equal(state.panelWidth.value, 320)
+  window.innerWidth = 240
+  state.resize(event)
+  assert.equal(state.panelWidth.value, 240)
+})
+
+test('empty logs cannot be copied before loading', async () => {
+  const html = await render('LogViewer', 'components')
+  assert.match(html, /<button[^>]*disabled[^>]*>[^]*?Copier les logs/)
+})
+
 test('overview shows node load and counts distinct hosts rather than routes', async () => {
   cluster.views = {
     overview: { counts: { nodes: 1, namespaces: 1, pods: 7, pods_running: 6, deployments: 1, statefulsets: 0, daemonsets: 0 }, nodes: [{ name: 'worker-a', ready: true, cpu_pct: 42, mem_pct: null }], pods_by_namespace: [] },
