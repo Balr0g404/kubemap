@@ -17,6 +17,7 @@ def _configure_window(window):
     native.setWindowIcon(QIcon(str(icon)))
     page = native.webview.page()
     page.settings().setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)
+    page.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
     previous_state = native.windowState()
 
     def fullscreen(request):

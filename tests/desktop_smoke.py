@@ -113,6 +113,22 @@ def inspect():
                     if message.get('id') == 1:
                         assert 'exceptionDetails' not in message.get('result', {}), message
                         return message
+            # La fenêtre masquée doit avoir le focus pour utiliser le presse-papiers.
+            cdp.send(json.dumps({'id': 2, 'method': 'Emulation.setFocusEmulationEnabled', 'params': {'enabled': True}}))
+            evaluate('navigator.clipboard.writeText("Kubemap — copie\\nseconde ligne")')
+            from qtpy.QtCore import QTimer
+            from qtpy.QtWidgets import QApplication
+            copied = []
+            clipboard_checked = threading.Event()
+
+            def check_clipboard():
+                copied.append(QApplication.clipboard().text())
+                clipboard_checked.set()
+
+            QTimer.singleShot(0, window.native, check_clipboard)
+            assert clipboard_checked.wait(5), 'Lecture native du presse-papiers interrompue'
+            assert copied == ['Kubemap — copie\nseconde ligne'], copied
+            print('Copie dans le presse-papiers Qt : OK', flush=True)
             evaluate('document.body.requestFullscreen()')
             assert window.evaluate_js('!!document.fullscreenElement'), 'Entrée en plein écran refusée'
             evaluate('document.exitFullscreen()')
