@@ -16,7 +16,7 @@
     "vuetify": "^4.2.6"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.0",
+    "@vitejs/plugin-vue": "^6.1.2",
     "vite": "^6.4.5"
   },
   "license": "MIT"
