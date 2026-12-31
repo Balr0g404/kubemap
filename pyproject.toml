@@ -1,7 +1,7 @@
 [project]
 name = "kubemap"
 version = "0.1.0"
-description = "Cartographie locale et en direct de clusters Kubernetes"
+description = "Local, live maps and troubleshooting dashboard for Kubernetes clusters"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -1,5 +1,8 @@
 # Kubemap
 
+[![CI](https://github.com/Balr0g404/kubemap/actions/workflows/ci.yml/badge.svg)](https://github.com/Balr0g404/kubemap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A local Kubernetes map and troubleshooting dashboard. Explore infrastructure, applications, exposure, incidents, logs and storage from a single interface. Runs in your browser or as a Linux desktop application.
 
 Kubemap is an early preview. The interface is currently in French. Collection is **read-only by default**; operational capabilities are separate opt-in launch options. One local server can serve independent browser-tab sessions.
